@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HQ · Mission Control</title>
+<meta name="description" content="HQ is a private operating system for a one-person studio. It names the three things to do today and lets you do them from the same screen.">
+<meta name="theme-color" content="#0b0e0c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HQ: three moves today, each one a button">
+<meta property="og:description" content="A private operating system for a one-person studio. One local console that turns every project, product and client into today's three moves.">
+<meta property="og:url" content="https://aredwan-xyz.github.io/hq/">
+<meta property="og:image" content="https://aredwan-xyz.github.io/hq/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HQ: three moves today, each one a button. A Today panel with three ranked moves.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://aredwan-xyz.github.io/hq/og.png">
+<link rel="canonical" href="https://aredwan-xyz.github.io/hq/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238fd14f'/%3E%3Cg fill='none' stroke='%230b1a05' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Ccircle cx='16' cy='16' r='4'/%3E%3Cpath d='M16 16l6.5-6.5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Tokens copied from mission-control/shared/design.css (HQ's design system).
+   Kept inline so this page also works on its own, away from HQ. */
+:root{
+  --bg:#0b0e0c; --bg2:#0e1210; --card:#121614; --card2:#171c19; --card3:#1d2420;
+  --line:rgba(220,232,224,.08); --line2:rgba(220,232,224,.15);
+  --ink:#e7ece9; --mut:#a8b2ac; --dim:#828d87; --off:#4d5550;
+  --acc:#8fd14f; --acc2:#b4e383; --acc-soft:rgba(143,209,79,.12);
+  --good:#4cc38a; --warn:#e3a43b; --bad:#f06a5d; --spec:#6fa8dc; --mvp:#b08be8; --teal:#4fb3b1;
+  --radius:12px; --radius-sm:8px; --pill:999px;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.6);
+  --shadow-lg:0 30px 80px -24px rgba(0,0,0,.85);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --ff:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ff-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme:dark; font-synthesis:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--ff);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+p{text-wrap:pretty}
+b,strong{font-weight:600}
+a{color:var(--acc)}
+code,pre,kbd{font-family:var(--ff-mono)}
+::selection{background:rgba(143,209,79,.28);color:var(--ink)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.ic{display:inline-grid;place-items:center;flex:0 0 auto}
+.ic svg{width:17px;height:17px}
+.skip{position:absolute;left:16px;top:-48px;background:var(--acc);color:#0b1a05;padding:8px 12px;border-radius:8px;font-weight:600;z-index:50;text-decoration:none}
+.skip:focus{top:12px}
+
+/* buttons: HQ's .btn / .btn.pri / .btn.ghost */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:var(--radius-sm);padding:10px 16px;
+  font:500 14.5px/1.2 var(--ff);background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer;white-space:nowrap;
+  transition:background .14s var(--ease),border-color .14s var(--ease),color .14s var(--ease)}
+.btn:hover{background:var(--card2);border-color:rgba(220,232,224,.28)}
+.btn.pri{background:var(--acc);border-color:transparent;color:#0b1a05;font-weight:600}
+.btn.pri:hover{background:var(--acc2)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--mut)}
+.btn.ghost:hover{background:var(--card2);color:var(--ink)}
+.btn.sm{padding:6px 11px;font-size:13px}
+.btn:disabled{cursor:default}
+
+/* sticky top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(11,14,12,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+.top.scrolled{border-bottom-color:var(--line)}
+.top .wrap{display:flex;align-items:center;gap:10px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+.mark{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--acc);color:#0b1a05;flex:0 0 30px}
+.mark svg{width:17px;height:17px;stroke-width:2.2}
+.wordmark b{display:block;font-size:15px;line-height:1.15;letter-spacing:-.01em}
+.wordmark span{font-size:11.5px;color:var(--dim)}
+.top nav{margin-left:auto;display:flex;gap:2px;align-items:center}
+.top nav a{color:var(--mut);text-decoration:none;font-size:13.5px;padding:7px 10px;border-radius:8px}
+.top nav a:hover{background:var(--card2);color:var(--ink)}
+.top nav .btn{margin-left:8px;padding:7px 12px;font-size:13.5px}
+
+/* hero */
+.hero{padding:80px 0 36px}
+.hero h1{font-size:clamp(42px,6vw,76px);line-height:1;letter-spacing:-.04em;margin:0 0 22px;max-width:15ch}
+.hero h1 span{display:block;color:var(--mut)}
+.lede{font-size:19px;line-height:1.55;color:var(--mut);max-width:34em;margin:0 0 28px}
+.ctas{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.runs{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.stat{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:var(--pill);background:var(--card);white-space:nowrap;width:max-content}
+.stat .l{font-size:11.5px;color:var(--dim)}
+.stat .v{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat.good .v{color:var(--good)} .stat.warn .v{color:var(--warn)} .stat.bad .v{color:var(--bad)}
+
+/* the HQ window: a working product tour */
+.tour{padding:28px 0 96px}
+.cue{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--mut);font-size:14.5px}
+.cue .ic{color:var(--acc)}
+.cue kbd{font-size:12px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 6px;color:var(--ink);background:var(--card)}
+.do.nudge{animation:nudge 1.6s var(--ease) .6s 2}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(143,209,79,0)}40%{box-shadow:0 0 0 6px rgba(143,209,79,.28)}}
+.window{border:1px solid var(--line2);border-radius:14px;background:var(--bg);box-shadow:var(--shadow-lg);overflow:hidden}
+.chrome{height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.chrome i{width:11px;height:11px;border-radius:50%;background:var(--card3)}
+.chrome code{margin-left:12px;font-size:12px;color:var(--dim)}
+.chrome .hint{margin-left:auto;font-size:12px;color:var(--dim)}
+.app{display:flex;height:600px}
+.rail{flex:0 0 228px;background:var(--bg2);border-right:1px solid var(--line);padding:14px 10px;overflow:auto}
+.rail .brand{padding:2px 6px 10px}
+.navgroup h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:12px 10px 6px;font-weight:500}
+.nav{position:relative;display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:8px;color:var(--mut);font:450 13.5px/1.3 var(--ff);margin-bottom:1px;background:none;border:0;text-align:left;cursor:pointer;transition:background .14s var(--ease),color .14s var(--ease)}
+.nav .ic{color:var(--dim)}
+.nav .cnt{margin-left:auto;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.nav:hover{background:var(--card2);color:var(--ink)}
+.nav[aria-selected="true"]{background:var(--card2);color:var(--ink)}
+.nav[aria-selected="true"] .ic{color:var(--acc)}
+.nav[aria-selected="true"]::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:2px;border-radius:0 2px 2px 0;background:var(--acc)}
+.nav .dot{width:7px;height:7px;border-radius:50%;background:var(--bad);margin-left:auto}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line)}
+.topbar h2{margin:0;font-size:15.5px;white-space:nowrap}
+.topbar .crumb{font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .stats{margin-left:auto;display:flex;gap:6px}
+.pane{flex:1;overflow:auto;padding:22px 24px 26px}
+.pane[hidden]{display:none}
+.pane.enter{animation:enter .28s var(--ease)}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Today (HQ's .today / .t-move) */
+.today{background:var(--card);border:1px solid var(--line2);border-radius:var(--radius);padding:18px 20px 16px}
+.t-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.t-head h3{margin:0;font-size:19px}
+.t-dim{color:var(--dim);font-size:12.5px}
+.t-prog{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+.t-prog .bar{width:140px;height:6px;border-radius:6px;background:var(--card2);overflow:hidden}
+.t-prog .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .45s var(--ease)}
+.t-moves{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.t-move{display:flex;gap:14px;padding:14px 14px 14px 12px;border-radius:var(--radius-sm);background:var(--bg2);border:1px solid var(--line);transition:border-color .2s,opacity .2s}
+.t-move.first{border-color:rgba(143,209,79,.45);box-shadow:inset 3px 0 0 var(--acc)}
+.t-n{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--ff-mono);background:var(--card2);color:var(--mut)}
+.t-move.first .t-n{background:var(--acc);color:#0b1a05}
+.t-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.t-area{font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+.t-area.red{color:var(--bad)}
+.t-title{font-size:16px;font-weight:600;line-height:1.3}
+.t-why{color:var(--mut);font-size:13px;line-height:1.45}
+.t-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.t-cmd{display:inline-flex;align-items:center;gap:8px;border:1px dashed var(--line2);border-radius:6px;padding:4px 8px;color:var(--dim);font-size:12px}
+.t-move.done{opacity:.6;border-color:var(--line);box-shadow:none}
+.t-move.done .t-n{background:var(--good);color:#06180e}
+.t-move.done .t-title{text-decoration:line-through;text-decoration-color:var(--dim)}
+.t-move.done .btn.pri{background:transparent;color:var(--good);border-color:rgba(76,195,138,.35)}
+.t-foot{margin-top:12px;font-size:13px;color:var(--mut);min-height:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.t-foot.win{color:var(--good);font-weight:500}
+.t-foot button{font:inherit;color:var(--acc);background:none;border:0;cursor:pointer;padding:0}
+
+/* other demo panes */
+.ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.ph h3{margin:0;font-size:19px}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) auto auto auto;gap:14px;align-items:center;padding:12px 14px;border-radius:var(--radius-sm);background:var(--card);border:1px solid var(--line)}
+.row b{display:block;font-size:14.5px}
+.row small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 9px;border-radius:var(--pill);border:1px solid var(--line2);color:var(--mut);white-space:nowrap}
+.pill.ship{color:#0b1a05;background:var(--acc);border-color:transparent}
+.pill.fix{color:var(--warn);border-color:rgba(227,164,59,.4)}
+.pill.grow{color:var(--spec);border-color:rgba(111,168,220,.4)}
+.pill.keep{color:var(--mut)}
+.pill.good{color:var(--good);border-color:rgba(76,195,138,.4)}
+.pill.bad{color:var(--bad);border-color:rgba(240,106,93,.45)}
+.ms{font:500 12.5px var(--ff-mono);color:var(--mut);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+.ms.slow{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.mini h4{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--mut)}
+.health{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.health:first-of-type{border-top:0}
+.health .d{width:8px;height:8px;border-radius:50%;background:var(--good);flex:0 0 8px}
+.health .d.bad{background:var(--bad)} .health .d.warn{background:var(--warn)}
+.health span:last-child{margin-left:auto;color:var(--dim);font-size:12.5px}
+.fixcmd{margin-top:10px;display:flex;align-items:center;gap:8px;border:1px dashed rgba(240,106,93,.45);border-radius:6px;padding:7px 10px;font:12px var(--ff-mono);color:var(--mut);overflow:hidden}
+.fixcmd code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weeks{display:grid;grid-template-columns:150px repeat(8,1fr);gap:0;font-size:12.5px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--card)}
+.weeks>div{padding:9px 10px;border-top:1px solid var(--line);min-height:38px;position:relative}
+.weeks .wh{border-top:0;color:var(--dim);font-size:11.5px}
+.weeks .wh.now{color:var(--acc)}
+.weeks .lbl{color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar2{position:absolute;top:11px;bottom:11px;left:4px;right:4px;border-radius:5px;background:rgba(143,209,79,.22);border:1px solid rgba(143,209,79,.5)}
+.bar2.late{background:rgba(240,106,93,.18);border-color:rgba(240,106,93,.55)}
+.bar2.dash{background:transparent;border-style:dashed;border-color:var(--line2)}
+.bar2.l{right:-1px;border-top-right-radius:0;border-bottom-right-radius:0;border-right:0}
+.bar2.m{left:-1px;right:-1px;border-radius:0;border-left:0;border-right:0}
+.bar2.r{left:-1px;border-top-left-radius:0;border-bottom-left-radius:0;border-left:0}
+
+/* sections */
+section{padding:96px 0;border-top:1px solid var(--line)}
+h2.big{font-size:clamp(30px,3.8vw,46px);line-height:1.06;letter-spacing:-.03em;margin:0 0 14px;max-width:20em}
+.sub{color:var(--mut);font-size:17.5px;max-width:38em;margin:0 0 44px}
+
+/* proof */
+.proof{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line2);border-radius:var(--radius);background:var(--card);overflow:hidden}
+.proof div{padding:20px 22px;border-left:1px solid var(--line)}
+.proof div:first-child{border-left:0}
+.proof strong{display:block;font-size:30px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.proof span{color:var(--mut);font-size:13.5px}
+
+/* wall vs decision */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{background:var(--card);border:1px solid var(--line2);border-radius:var(--radius);padding:22px}
+.panel h3{margin:0 0 2px;font-size:17px}
+.panel>p{margin:0 0 18px;color:var(--dim);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.decide{border-color:rgba(143,209,79,.45);box-shadow:inset 3px 0 0 var(--acc)}
+.decide ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:m}
+.decide li{counter-increment:m;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:var(--radius-sm);background:var(--bg2);border:1px solid var(--line);font-weight:600;font-size:15px}
+.decide li::before{content:counter(m);flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 12.5px var(--ff-mono);background:var(--card2);color:var(--mut)}
+.decide li:first-child::before{background:var(--acc);color:#0b1a05}
+
+/* a day with HQ: heading pinned left, timeline right */
+.day-wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:56px;align-items:start}
+.day-wrap .intro{position:sticky;top:96px}
+.day-wrap .sub{margin-bottom:0}
+.day{list-style:none;margin:0;padding:0;position:relative}
+.day::before{content:"";position:absolute;left:83px;top:8px;bottom:8px;width:1px;background:var(--line2)}
+.day li{display:grid;grid-template-columns:64px 40px minmax(0,1fr);gap:0 0;align-items:start;padding:14px 0}
+.day time{font:500 13px var(--ff-mono);color:var(--dim);padding-top:3px;font-variant-numeric:tabular-nums}
+.day .node{width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--line2);margin:5px 0 0 14px;position:relative;z-index:1}
+.day li.you .node{border-color:var(--acc);background:var(--acc)}
+.day h3{margin:0 0 4px;font-size:16.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.day p{margin:0;color:var(--mut);font-size:15px;max-width:46em}
+.who{font:500 11.5px var(--ff);padding:2px 8px;border-radius:var(--pill);border:1px solid var(--line2);color:var(--dim)}
+.you .who{color:var(--acc);border-color:rgba(143,209,79,.45)}
+
+/* how */
+.flow{display:grid;grid-template-columns:1fr;gap:28px}
+.diagram{width:100%;max-width:640px;height:auto;background:var(--card);border:1px solid var(--line2);border-radius:var(--radius);padding:12px}
+.diagram text{font-family:var(--ff)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.card h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.card h3 .ic{color:var(--acc)}
+.card p{margin:0;color:var(--mut);font-size:14px;line-height:1.5}
+
+/* panes */
+.groups{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.group{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px 10px}
+.group h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:8px 10px 6px;font-weight:500}
+.group .nav{align-items:flex-start;cursor:default}
+.group .nav:hover{background:none;color:var(--mut)}
+.group .nav .ic{margin-top:2px}
+.group .nav b{display:block;font-weight:500;color:var(--ink)}
+.group .nav small{display:block;font-size:12.5px;color:var(--dim);line-height:1.4}
+
+/* security */
+.sec{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.sec .card{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start}
+.sec .card .ic{grid-row:span 2;width:32px;height:32px;border-radius:8px;background:var(--acc-soft);color:var(--acc)}
+.sec .card h3{margin:0}
+.sec .card code{font-size:12.5px;color:var(--ink);background:var(--card2);padding:1px 6px;border-radius:5px}
+
+/* start */
+.start{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:start}
+pre{margin:0;background:var(--card);border:1px solid var(--line2);border-radius:var(--radius);padding:20px 22px;font-size:13.5px;line-height:1.85;overflow-x:auto;color:var(--ink)}
+pre .c{color:var(--dim)}
+pre .p{color:var(--acc);user-select:none}
+.facts{display:flex;flex-direction:column;gap:10px}
+.facts .card{display:flex;gap:12px;align-items:flex-start}
+.facts .card .ic{color:var(--acc);margin-top:2px}
+
+/* faq */
+.faq{max-width:780px;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;padding:18px 0;font-size:17px;font-weight:500;display:flex;justify-content:space-between;gap:16px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";width:10px;height:10px;border-right:1.8px solid var(--dim);border-bottom:1.8px solid var(--dim);transform:rotate(45deg);transition:transform .2s var(--ease);flex:0 0 10px;margin-top:-4px}
+.faq details[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.faq details p{margin:0 0 20px;color:var(--mut);max-width:42em}
+
+/* hire */
+.hire{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:center;background:var(--card);border:1px solid rgba(143,209,79,.45);box-shadow:inset 3px 0 0 var(--acc);border-radius:16px;padding:44px 48px}
+.hire h2{margin:0 0 14px}
+.hire .sub{margin:0 0 26px}
+.hire ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.hire li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:var(--radius-sm);background:var(--bg2);border:1px solid var(--line);font-size:15px;color:var(--mut)}
+.hire li b{color:var(--ink);font-weight:600;display:block}
+.hire li .ic{color:var(--acc);margin-top:3px}
+
+footer{padding:32px 0 48px;border-top:1px solid var(--line);color:var(--dim);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+footer a{color:var(--mut)}
+
+@media (max-width:1060px){
+  .rail{flex-basis:200px}
+  .cards{grid-template-columns:1fr 1fr}
+  .proof{grid-template-columns:repeat(3,1fr)}
+  .proof div:nth-child(4){border-left:0}
+  .proof div:nth-child(n+4){border-top:1px solid var(--line)}
+}
+@media (max-width:900px){
+  .hero{padding-top:48px}
+  .rail{display:none}
+  .mobile-tabs{display:flex!important}
+  .start,.vs,.sec,.day-wrap,.hire{grid-template-columns:1fr}
+  .day-wrap{gap:28px}
+  .day-wrap .intro{position:static}
+  .hire{padding:28px 22px;gap:28px}
+  .groups{grid-template-columns:1fr 1fr}
+  .top nav a:not(.btn){display:none}
+}
+.mobile-tabs{display:none;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.mobile-tabs::-webkit-scrollbar{display:none}
+.mobile-tabs .nav{width:auto;flex:0 0 auto;border:1px solid var(--line);white-space:nowrap}
+.mobile-tabs .nav[aria-selected="true"]::before{display:none}
+@media (max-width:720px){
+  .wrap{padding:0 16px}
+  .hero h1{font-size:clamp(38px,11vw,52px)}
+  .lede{font-size:17px}
+  .chrome .hint,.chrome code{display:none}
+  .app{height:auto;min-height:560px}
+  .topbar .crumb,.topbar .stats .stat:nth-child(n+2){display:none}
+  .pane{padding:14px}
+  .today{padding:14px}
+  .t-prog{margin-left:0;width:100%}
+  .t-prog .bar{flex:1}
+  .t-move{padding:12px 10px;gap:10px}
+  .t-cmd{display:none}
+  .row{grid-template-columns:minmax(0,1fr) auto;gap:8px 10px}
+  .row .ms,.row .hide-sm{display:none}
+  .grid2,.cards,.groups{grid-template-columns:1fr}
+  .weeks{grid-template-columns:110px repeat(4,1fr)}
+  .weeks .w5,.weeks .w6,.weeks .w7,.weeks .w8{display:none}
+  .proof{grid-template-columns:1fr 1fr}
+  .proof div{border-left:0;border-top:1px solid var(--line)}
+  .proof div:nth-child(-n+2){border-top:0}
+  .proof div:nth-child(even){border-left:1px solid var(--line)}
+  .proof div:last-child{grid-column:span 2;border-left:0}
+  .day::before{left:67px}
+  .day li{grid-template-columns:52px 32px minmax(0,1fr)}
+  .day .node{margin-left:10px}
+  section{padding:64px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="#main" aria-label="HQ, back to top">
+      <span class="mark" data-icon="radar"></span>
+      <span class="wordmark"><b>HQ</b><span>command center</span></span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#day">A day</a><a href="#how">How it works</a><a href="#security">Security</a><a href="#faq">FAQ</a><a href="#hire">Work with me</a>
+      <a class="btn pri" href="#tour">Try the demo</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Three moves today. <span>Each one is a button.</span></h1>
+      <p class="lede">HQ is a private operating system for a one-person studio. It reads every project, product, client and habit, ranks what matters, and puts the three things to do today on one screen, with the button that does each one.</p>
+      <div class="ctas">
+        <a class="btn pri" href="#tour" data-start-tour>Try the live demo</a>
+        <a class="btn" href="#how">See how it works</a>
+      </div>
+      <div class="runs" aria-label="What it runs on">
+        <span class="stat"><span class="l">runs on</span><span class="v">127.0.0.1</span></span>
+        <span class="stat"><span class="l">dependencies</span><span class="v">0</span></span>
+        <span class="stat good"><span class="l">tests</span><span class="v">56 passing</span></span>
+        <span class="stat"><span class="l">in daily use since</span><span class="v">July 2026</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tour" id="tour">
+  <div class="wrap">
+    <p class="cue"><span class="ic" data-icon="sidebar"></span>Click the rail to switch panes, or use <kbd>↑</kbd> <kbd>↓</kbd>. Every button works; nothing is saved.</p>
+    <div class="window">
+      <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><code>127.0.0.1:8800</code><span class="hint">Example data</span></div>
+      <div class="app">
+        <aside class="rail" aria-label="HQ panes">
+          <div class="brand" aria-hidden="true"><span class="mark" data-icon="radar"></span><span class="wordmark"><b>HQ</b><span>command center</span></span></div>
+          <div role="tablist" aria-orientation="vertical" aria-label="Demo panes" class="tabs">
+            <div class="navgroup"><h4>Command</h4>
+              <button class="nav" role="tab" data-pane="home" aria-selected="true"><span class="ic" data-icon="home"></span>Home</button>
+              <button class="nav" role="tab" data-pane="work" aria-selected="false"><span class="ic" data-icon="check"></span>Work</button>
+            </div>
+            <div class="navgroup"><h4>Business</h4>
+              <button class="nav" role="tab" data-pane="live" aria-selected="false"><span class="ic" data-icon="globe"></span>Live Products<span class="cnt">5</span></button>
+              <button class="nav" role="tab" data-pane="dist" aria-selected="false"><span class="ic" data-icon="send"></span>Distribution<span class="cnt" id="distcnt">3</span></button>
+            </div>
+            <div class="navgroup"><h4>Systems</h4>
+              <button class="nav" role="tab" data-pane="aios" aria-selected="false"><span class="ic" data-icon="cpu"></span>AI OS<span class="dot" aria-label="1 fault"></span></button>
+            </div>
+          </div>
+        </aside>
+        <div class="main">
+          <div class="mobile-tabs" role="tablist" aria-label="Demo panes">
+            <button class="nav" role="tab" data-pane="home" aria-selected="true">Home</button>
+            <button class="nav" role="tab" data-pane="work" aria-selected="false">Work</button>
+            <button class="nav" role="tab" data-pane="live" aria-selected="false">Live Products</button>
+            <button class="nav" role="tab" data-pane="dist" aria-selected="false">Distribution</button>
+            <button class="nav" role="tab" data-pane="aios" aria-selected="false">AI OS</button>
+          </div>
+          <div class="topbar">
+            <h2 id="ptitle">Home</h2><span class="crumb" id="pcrumb">today's moves, then everything else</span>
+            <div class="stats" aria-hidden="true">
+              <span class="stat bad"><span class="l">deploy gap</span><span class="v" id="gap">38d</span></span>
+              <span class="stat warn"><span class="l">streak</span><span class="v" id="streak">4</span></span>
+              <span class="stat"><span class="l">live</span><span class="v">5/5</span></span>
+            </div>
+          </div>
+
+          <!-- Home / Today -->
+          <div class="pane" role="tabpanel" data-panel="home" aria-label="Home">
+            <div class="today">
+              <div class="t-head">
+                <h3>Today</h3><span class="t-dim">ranked by urgency across every area</span>
+                <span class="t-prog"><span class="bar"><i id="tbar"></i></span><span id="tcount">0 of 3 done</span></span>
+              </div>
+              <ol class="t-moves">
+                <li class="t-move first">
+                  <span class="t-n">1</span>
+                  <div class="t-body">
+                    <span class="t-area red">Shipping</span>
+                    <span class="t-title">Cut over the studio site's domain</span>
+                    <span class="t-why">The new build answers in 0.5s; the old one takes 9s. 38 days since the last deploy.</span>
+                    <div class="t-actions"><button class="btn pri sm do" type="button" data-done="Shipped" data-msg="Shipped. Streak +1, deploy gap reset to 0." data-effect="ship">I shipped it</button><button class="btn sm" type="button" data-goto="work">Open runbook</button></div>
+                  </div>
+                </li>
+                <li class="t-move">
+                  <span class="t-n">2</span>
+                  <div class="t-body">
+                    <span class="t-area">Live products</span>
+                    <span class="t-title">Remove the unproven claims on the agency page</span>
+                    <span class="t-why">Ratings and client logos nobody can verify, on a page strangers see.</span>
+                    <div class="t-actions"><button class="btn pri sm do" type="button" data-done="Done" data-msg="Done. The trust flag clears on the next check." data-effect="trust">Mark done</button><span class="t-cmd"><code>./product set agency verdict=keep</code></span></div>
+                  </div>
+                </li>
+                <li class="t-move">
+                  <span class="t-n">3</span>
+                  <div class="t-body">
+                    <span class="t-area">Distribution</span>
+                    <span class="t-title">Post the new template pack to two channels</span>
+                    <span class="t-why">It's built and has a buy link. Nobody can find it yet.</span>
+                    <div class="t-actions"><button class="btn pri sm do" type="button" data-done="Posted" data-msg="Posted. Proof URL saved to the distribution log." data-effect="post">Log post</button><button class="btn sm" type="button" data-goto="dist">Open queue</button></div>
+                  </div>
+                </li>
+              </ol>
+              <div class="t-foot" id="tfoot" aria-live="polite">Try it: each button writes to the engine that owns that fact.</div>
+            </div>
+          </div>
+
+          <!-- Work / timeline -->
+          <div class="pane" role="tabpanel" data-panel="work" aria-label="Work" hidden>
+            <div class="ph"><h3>Timeline</h3><span class="t-dim">solid bars are commitments; dashed ones are guesses until you date them</span></div>
+            <div class="weeks" aria-label="Eight-week timeline">
+              <div class="wh"></div><div class="wh">Nov 3</div><div class="wh">Nov 10</div><div class="wh">Nov 17</div><div class="wh now">This week</div><div class="wh w5">Dec 1</div><div class="wh w6">Dec 8</div><div class="wh w7">Dec 15</div><div class="wh w8">Dec 22</div>
+              <div class="lbl">Studio site v6</div><div></div><div><span class="bar2 late l"></span></div><div><span class="bar2 late m"></span></div><div><span class="bar2 late r"></span></div><div class="w5"></div><div class="w6"></div><div class="w7"></div><div class="w8"></div>
+              <div class="lbl">Template pack</div><div><span class="bar2 l"></span></div><div><span class="bar2 m"></span></div><div><span class="bar2 r"></span></div><div></div><div class="w5"></div><div class="w6"></div><div class="w7"></div><div class="w8"></div>
+              <div class="lbl">Client: Example Co</div><div></div><div></div><div></div><div><span class="bar2 l"></span></div><div class="w5"><span class="bar2 m"></span></div><div class="w6"><span class="bar2 r"></span></div><div class="w7"></div><div class="w8"></div>
+              <div class="lbl">Course outline</div><div></div><div></div><div></div><div></div><div class="w5"></div><div class="w6"><span class="bar2 dash"></span></div><div class="w7"></div><div class="w8"></div>
+              <div class="lbl">Newsletter</div><div></div><div></div><div></div><div></div><div class="w5"></div><div class="w6"></div><div class="w7"></div><div class="w8"><span class="bar2 dash"></span></div>
+            </div>
+            <div class="grid2" style="margin-top:12px">
+              <div class="mini"><h4>Runbook: studio site cutover</h4>
+                <div class="health"><span class="d"></span>Point the apex record at the new host<span>2 min</span></div>
+                <div class="health"><span class="d"></span>Add the www redirect<span>1 min</span></div>
+                <div class="health"><span class="d warn"></span>Wait for the certificate, then check the live URL<span>~10 min</span></div>
+              </div>
+              <div class="mini"><h4>Focus timer</h4>
+                <div class="health"><span class="d"></span>50 min on "Studio site v6"<span>logged 09:40</span></div>
+                <div class="health"><span class="d"></span>25 min on "Template pack listing"<span>logged 11:15</span></div>
+                <div class="health"><span class="d warn"></span>Planned 4h, logged 1h 15m<span>today</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live products -->
+          <div class="pane" role="tabpanel" data-panel="live" aria-label="Live Products" hidden>
+            <div class="ph"><h3>Live products</h3><span class="t-dim">measured over HTTP, not claimed. Broken sites sort first.</span></div>
+            <div class="rows">
+              <div class="row"><div><b>#1 studio.example</b><small>Next: cut over to the new build</small></div><span class="pill ship">Ship</span><span class="ms slow">9.1s</span><span class="pill hide-sm">renews in 241d</span></div>
+              <div class="row"><div><b>#2 agency.example</b><small id="trustnote">Next: remove ratings and logos nobody can verify</small></div><span class="pill fix" id="trustpill">Fix trust</span><span class="ms">0.9s</span><span class="pill hide-sm">renews in 351d</span></div>
+              <div class="row"><div><b>#3 course.example</b><small>Next: add the waitlist form</small></div><span class="pill grow">Grow</span><span class="ms">0.6s</span><span class="pill bad hide-sm">renews in 45d</span></div>
+              <div class="row"><div><b>#4 guide.example</b><small>Next: nothing this month</small></div><span class="pill keep">Maintain</span><span class="ms">0.7s</span><span class="pill hide-sm">renews in 140d</span></div>
+              <div class="row"><div><b>#5 wellness.example</b><small>Frozen until the safety review is done</small></div><span class="pill keep">Freeze</span><span class="ms">0.8s</span><span class="pill hide-sm">renews in 143d</span></div>
+            </div>
+          </div>
+
+          <!-- Distribution -->
+          <div class="pane" role="tabpanel" data-panel="dist" aria-label="Distribution" hidden>
+            <div class="ph"><h3>Today's queue</h3><span class="t-dim">every product on every channel that fits. No buy link, no promotion.</span></div>
+            <div class="rows" id="distrows">
+              <div class="row"><div><b>Template pack · LinkedIn</b><small>Launch post, draft ready</small></div><span class="pill hide-sm">post</span><span class="pill hide-sm">day 1</span><button class="btn sm pri dq" type="button">Mark done</button></div>
+              <div class="row"><div><b>Template pack · Product directory</b><small>Submit the listing with the buy link</small></div><span class="pill hide-sm">listing</span><span class="pill hide-sm">day 1</span><button class="btn sm pri dq" type="button">Mark done</button></div>
+              <div class="row"><div><b>Course · Search Console</b><small>Submit the sitemap so it can be found</small></div><span class="pill hide-sm">setup</span><span class="pill bad hide-sm">overdue</span><button class="btn sm pri dq" type="button">Mark done</button></div>
+            </div>
+          </div>
+
+          <!-- AI OS -->
+          <div class="pane" role="tabpanel" data-panel="aios" aria-label="AI OS" hidden>
+            <div class="ph"><h3>AI OS</h3><span class="t-dim">the agents and routines that run the studio, with real run health</span></div>
+            <div class="grid2">
+              <div class="mini"><h4>Routines</h4>
+                <div class="health"><span class="d"></span>Morning brief<span>ran 07:00</span></div>
+                <div class="health"><span class="d"></span>Daily product drop<span>ran 08:30</span></div>
+                <div class="health"><span class="d"></span>Outreach queue<span>ran 09:00</span></div>
+                <div class="health"><span class="d warn"></span>Evening check-in<span>due 21:00</span></div>
+                <div class="health"><span class="d bad"></span>Backup sweep<span>not loaded</span></div>
+              </div>
+              <div class="mini"><h4>System fault</h4>
+                <p class="t-why" style="margin:0">The backup sweep isn't loaded, so it hasn't run since Tuesday. This is a fault with a fix, not a habit to work on.</p>
+                <div class="fixcmd"><span class="ic" data-icon="copy"></span><code>launchctl bootstrap gui/501 ~/Library/LaunchAgents/backup-sweep.plist</code></div>
+                <h4 style="margin-top:16px">Agents</h4>
+                <div class="health"><span class="d"></span>coach · keeps you shipping<span>used today</span></div>
+                <div class="health"><span class="d"></span>closer · outreach and calls<span>used 2d ago</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section aria-label="By the numbers" style="padding-top:0;border-top:0">
+  <div class="wrap">
+    <div class="proof">
+      <div><strong>10</strong><span>engines, one owner per fact</span></div>
+      <div><strong>15</strong><span>panes in one rail</span></div>
+      <div><strong>0</strong><span>packages to install</span></div>
+      <div><strong>56</strong><span>tests, incl. multi-process races</span></div>
+      <div><strong>1</strong><span>address it answers: 127.0.0.1</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <h2 class="big">Dashboards tell you everything. HQ asks you one thing.</h2>
+    <p class="sub">Most command centers grow into a wall of numbers. Every number is true, and none of them is a decision. HQ scores all of it for urgency and hands you a short list.</p>
+    <div class="vs">
+      <div class="panel">
+        <h3>A status wall</h3>
+        <p>Accurate, current, and no help at 9am.</p>
+        <div class="chips" aria-hidden="true">
+          <span class="stat"><span class="l">projects</span><span class="v">64</span></span>
+          <span class="stat warn"><span class="l">need attention</span><span class="v">41</span></span>
+          <span class="stat bad"><span class="l">faults</span><span class="v">3</span></span>
+          <span class="stat warn"><span class="l">off track</span><span class="v">5</span></span>
+          <span class="stat"><span class="l">waiting</span><span class="v">18</span></span>
+          <span class="stat"><span class="l">live</span><span class="v">5</span></span>
+          <span class="stat"><span class="l">in MVP</span><span class="v">9</span></span>
+          <span class="stat"><span class="l">domains</span><span class="v">22</span></span>
+          <span class="stat"><span class="l">ideas</span><span class="v">27</span></span>
+          <span class="stat bad"><span class="l">deploy gap</span><span class="v">38d</span></span>
+        </div>
+      </div>
+      <div class="panel decide">
+        <h3>A decision</h3>
+        <p>The same data, cut to three.</p>
+        <ol>
+          <li>Ship the flagship</li>
+          <li>Fix what strangers can see</li>
+          <li>Put the finished product in front of buyers</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="day">
+  <div class="wrap">
+    <div class="day-wrap">
+    <div class="intro">
+      <h2 class="big">A day with HQ.</h2>
+      <p class="sub">Routines do the reading and the drafting. You make the calls and do the work. HQ is where the two meet.</p>
+    </div>
+    <ol class="day">
+      <li><time>07:00</time><span class="node"></span><div><h3>The morning brief is written <span class="who">routine</span></h3><p>A scheduled agent reads the portfolio, the pipeline and yesterday's log, and leaves a one-page brief in Outputs.</p></div></li>
+      <li class="you"><time>09:00</time><span class="node"></span><div><h3>Open Today, pick up move one <span class="who">you</span></h3><p>Three moves, ranked. Commit to the first one in a click; it becomes today's promise, and the streak depends on it.</p></div></li>
+      <li><time>09:05</time><span class="node"></span><div><h3>Drafts are already waiting <span class="who">routine</span></h3><p>Outreach messages and launch posts sit in their queues, ready to read, edit and send. Nothing goes out without you.</p></div></li>
+      <li class="you"><time>10:00</time><span class="node"></span><div><h3>Fifty minutes on the one thing <span class="who">you</span></h3><p>The focus timer logs the session against the task, so planned and actual time stay honest without bookkeeping.</p></div></li>
+      <li class="you"><time>16:30</time><span class="node"></span><div><h3>Ship it, then say so <span class="who">you</span></h3><p>The live URL answers. "I shipped it" resets the deploy gap and adds to the streak. Done means a stranger can use it.</p></div></li>
+      <li><time>21:00</time><span class="node"></span><div><h3>The evening check-in closes the loop <span class="who">routine</span></h3><p>What shipped, what slipped, and the first move for tomorrow, written down before you sleep.</p></div></li>
+    </ol>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2 class="big">Every click lands where the fact lives.</h2>
+    <p class="sub">HQ keeps no copies. Each subject has one engine and one file. The console calls the same code as the terminal, so the two can never disagree.</p>
+    <div class="flow">
+      <svg class="diagram" viewBox="0 0 520 300" role="img" aria-label="Your browser talks to HQ on your own machine. HQ checks each request, then hands it to the engine that owns the data.">
+        <g fill="none" stroke="rgba(220,232,224,.18)" stroke-width="1.5">
+          <path d="M120 150H190"/>
+          <path d="M330 150C360 150 360 40 390 40M330 150C360 150 360 95 390 95M330 150H390M330 150C360 150 360 205 390 205M330 150C360 150 360 260 390 260"/>
+        </g>
+        <rect x="10" y="122" width="110" height="56" rx="10" fill="#171c19" stroke="rgba(220,232,224,.15)"/>
+        <text x="65" y="155" text-anchor="middle" font-size="14" font-weight="500" fill="#e7ece9">Your browser</text>
+        <rect x="190" y="96" width="140" height="108" rx="12" fill="#8fd14f"/>
+        <text x="260" y="140" text-anchor="middle" font-size="20" font-weight="700" fill="#0b1a05">HQ</text>
+        <text x="260" y="162" text-anchor="middle" font-size="12" fill="#0b1a05" opacity=".8">127.0.0.1 only</text>
+        <text x="260" y="180" text-anchor="middle" font-size="12" fill="#0b1a05" opacity=".8">checks every request</text>
+        <g font-size="13.5" font-weight="500" fill="#e7ece9">
+          <rect x="390" y="24" width="120" height="32" rx="8" fill="#171c19" stroke="rgba(220,232,224,.15)"/><text x="450" y="45" text-anchor="middle">Projects</text>
+          <rect x="390" y="79" width="120" height="32" rx="8" fill="#171c19" stroke="rgba(220,232,224,.15)"/><text x="450" y="100" text-anchor="middle">Focus</text>
+          <rect x="390" y="134" width="120" height="32" rx="8" fill="#171c19" stroke="rgba(220,232,224,.15)"/><text x="450" y="155" text-anchor="middle">Products</text>
+          <rect x="390" y="189" width="120" height="32" rx="8" fill="#171c19" stroke="rgba(220,232,224,.15)"/><text x="450" y="210" text-anchor="middle">Clients</text>
+          <rect x="390" y="244" width="120" height="32" rx="8" fill="#171c19" stroke="rgba(220,232,224,.15)"/><text x="450" y="265" text-anchor="middle">Outreach</text>
+        </g>
+      </svg>
+      <div class="cards">
+        <div class="card"><h3><span class="ic" data-icon="radar"></span>One brain ranks</h3><p>Every area becomes a card with scored actions. The top three become Today.</p></div>
+        <div class="card"><h3><span class="ic" data-icon="db"></span>One owner per fact</h3><p>Projects, products, clients and habits each live in exactly one file.</p></div>
+        <div class="card"><h3><span class="ic" data-icon="globe"></span>Measured, not claimed</h3><p>A site counts as live only if its URL answered today.</p></div>
+        <div class="card"><h3><span class="ic" data-icon="box"></span>Nothing to install</h3><p>Plain Python standard library and plain HTML. No packages, no build step.</p></div>
+        <div class="card"><h3><span class="ic" data-icon="lock"></span>Never half-written</h3><p>Every save holds a lock shared by the console, the terminal and the routines, then swaps the file in whole.</p></div>
+        <div class="card"><h3><span class="ic" data-icon="refresh"></span>Always current</h3><p>Generated pages rebuild in the background, so nothing sits stale for weeks.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="inside">
+  <div class="wrap">
+    <h2 class="big">Fifteen panes, one rail.</h2>
+    <p class="sub">Everything a studio of one runs on, from the first commit to the paid invoice.</p>
+    <div class="groups">
+      <div class="group"><h4>Build</h4>
+        <div class="nav"><span class="ic" data-icon="home"></span><span><b>Today</b><small>The three moves, with buttons</small></span></div>
+        <div class="nav"><span class="ic" data-icon="grid"></span><span><b>Mission Control</b><small>Every project as an editable board</small></span></div>
+        <div class="nav"><span class="ic" data-icon="check"></span><span><b>Work</b><small>Timeline, calendar, tasks, focus timer</small></span></div>
+        <div class="nav"><span class="ic" data-icon="table"></span><span><b>Project Table</b><small>The full portfolio in one sheet</small></span></div>
+      </div>
+      <div class="group"><h4>Sell</h4>
+        <div class="nav"><span class="ic" data-icon="box"></span><span><b>Products</b><small>Prices, sales and publish kits</small></span></div>
+        <div class="nav"><span class="ic" data-icon="globe"></span><span><b>Live Products</b><small>Each site measured, ranked, given a next move</small></span></div>
+        <div class="nav"><span class="ic" data-icon="send"></span><span><b>Distribution</b><small>Every product on every channel that fits</small></span></div>
+        <div class="nav"><span class="ic" data-icon="target"></span><span><b>Acquisition</b><small>Strangers to booked calls</small></span></div>
+        <div class="nav"><span class="ic" data-icon="users"></span><span><b>ClientOS</b><small>Clients, touchpoints, invoices</small></span></div>
+        <div class="nav"><span class="ic" data-icon="link"></span><span><b>Domains</b><small>Keep, drop, renew</small></span></div>
+      </div>
+      <div class="group"><h4>Systems</h4>
+        <div class="nav"><span class="ic" data-icon="cpu"></span><span><b>AI OS</b><small>The agents and routines that run it, with health</small></span></div>
+        <div class="nav"><span class="ic" data-icon="inbox"></span><span><b>Outputs</b><small>Everything the routines wrote</small></span></div>
+      </div>
+      <div class="group"><h4>Life</h4>
+        <div class="nav"><span class="ic" data-icon="flag"></span><span><b>Mission</b><small>Streaks and countdowns at a glance</small></span></div>
+        <div class="nav"><span class="ic" data-icon="pulse"></span><span><b>Life</b><small>Every area outside the terminal</small></span></div>
+        <div class="nav"><span class="ic" data-icon="user"></span><span><b>Public Folio</b><small>The public portfolio, built from live sites only</small></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="security">
+  <div class="wrap">
+    <h2 class="big">Private by design, not by promise.</h2>
+    <p class="sub">HQ holds real client and pipeline data, so it answers only your own machine. Binding to localhost isn't enough on its own, so every request passes a guard first.</p>
+    <div class="sec">
+      <div class="card"><span class="ic" data-icon="globe"></span><h3>Loopback only</h3><p>The <code>Host</code> header must be <code>127.0.0.1</code>, <code>localhost</code> or <code>[::1]</code>. That stops DNS rebinding.</p></div>
+      <div class="card"><span class="ic" data-icon="lock"></span><h3>No cross-site writes</h3><p>Every write needs a same-origin <code>Origin</code> and a JSON body, so a page in another tab can't change your data.</p></div>
+      <div class="card"><span class="ic" data-icon="x"></span><h3>No cross-site reads</h3><p>Another site can't embed or fetch HQ, and HQ never sends CORS headers.</p></div>
+      <div class="card"><span class="ic" data-icon="sidebar"></span><h3>An allow-list for files</h3><p>Only page assets are served. No <code>.git</code>, no scripts, no data stores, no directory listings.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap start">
+    <div>
+      <h2 class="big">Starts in one line.</h2>
+      <p class="sub" style="margin-bottom:24px">HQ runs on its owner's machine, on plain files. Start it from a terminal, or double-click <code>HQ.command</code>.</p>
+      <div class="facts">
+        <div class="card"><span class="ic" data-icon="cpu"></span><div><h3>Python 3.9 or newer</h3><p>Already on every Mac. Nothing else.</p></div></div>
+        <div class="card"><span class="ic" data-icon="db"></span><div><h3>Plain files you own</h3><p>JSON and Markdown in your own folders. Readable without HQ.</p></div></div>
+        <div class="card"><span class="ic" data-icon="check"></span><div><h3>56 tests</h3><p>Request guard, routes, recurrence, filters, and multi-process lock races.</p></div></div>
+      </div>
+    </div>
+    <pre><span class="c"># start, and open the browser</span>
+<span class="p">$ </span>./hq
+
+<span class="c"># http://127.0.0.1:8800</span>
+<span class="c"># another port, or in the background</span>
+<span class="p">$ </span>./hq 9000
+<span class="p">$ </span>./hq --no-open
+
+<span class="c"># stop it</span>
+<span class="p">$ </span>./hq-stop
+
+<span class="c"># run the tests</span>
+<span class="p">$ </span>python3 -m unittest discover -s mission-control/tests</pre>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2 class="big">Questions.</h2>
+    <div class="faq">
+      <details><summary>Can I use HQ?</summary><p>Not as a download. HQ is a private tool, built for and used daily in one studio, and it runs on real client data. If you want one shaped around your own projects, clients and routines, <a href="#hire">I build them</a>.</p></details>
+      <details><summary>Does any data leave the machine?</summary><p>No. HQ answers only on 127.0.0.1 and stores everything in local files. The one outside request is the web font. Personal stores are kept out of version control entirely.</p></details>
+      <details><summary>Why not Notion, Linear or a spreadsheet?</summary><p>They're good at holding information. HQ's job is different: decide what matters today across projects, products, clients and habits, then let you act on it in one click. It also measures things itself, like whether a site actually answers, instead of trusting a checkbox.</p></details>
+      <details><summary>Where do the three moves come from?</summary><p>A ranking engine turns every area into a card with scored actions: how urgent, how overdue, how close to shipping. The three highest scores become Today. It re-ranks on every load, so finishing one brings up the next.</p></details>
+      <details><summary>What do the AI agents do?</summary><p>Scheduled routines write the morning brief, draft outreach and launch posts, prepare the day's product, and check the system's health. They prepare; a person approves and sends. Their output lands in HQ, where it can be read, edited or ignored.</p></details>
+      <details><summary>What happens if it's not running?</summary><p>Nothing breaks. Every pane is backed by a terminal command that works on its own, and the data is plain files. HQ is the fastest way in, not the only one.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="hire">
+  <div class="wrap">
+    <div class="hire">
+      <div>
+        <h2 class="big">Want one built for your studio?</h2>
+        <p class="sub">I design and build systems like HQ for founders and small teams: your projects, clients and routines in one place that names today's three moves. AI drafts and prepares; a person decides.</p>
+        <div class="ctas">
+          <a class="btn pri" href="https://www.linkedin.com/in/aredwan" target="_blank" rel="noopener">Hire me to build one</a>
+          <a class="btn" href="https://aredwan.com" target="_blank" rel="noopener">See my work</a>
+        </div>
+      </div>
+      <ul>
+        <li><span class="ic" data-icon="target"></span><div><b>Shaped around how you work</b>Your engines, your numbers, your daily ritual. Not a template.</div></li>
+        <li><span class="ic" data-icon="lock"></span><div><b>Yours, and private</b>Runs on your machine or your stack, on files you own.</div></li>
+        <li><span class="ic" data-icon="check"></span><div><b>Built to last</b>Tested, documented, and handed over, with no lock-in.</div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="wrap">
+  <footer>
+    <span>HQ is a private tool, designed, built and used daily by <a href="https://aredwan.com" target="_blank" rel="noopener">Abid Redwan</a>.</span>
+    <span><a href="https://aredwan.com" target="_blank" rel="noopener">aredwan.com</a> · <a href="https://www.linkedin.com/in/aredwan" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aredwan-xyz">GitHub</a></span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  // HQ's own stroke icon set, copied from hq/index.html (plus db and lock in the same style).
+  const ICON = {
+ home:'<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/>',
+ grid:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+ cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 2.5v3.5M14.5 2.5v3.5M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/>',
+ target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+ users:'<circle cx="9.5" cy="8" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M21 20v-1a5 5 0 0 0-3.5-4.8"/>',
+ check:'<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8 12.2 2.8 2.8L16.2 9"/>',
+ inbox:'<path d="M3.5 13.5h4.5l1.5 2.5h5l1.5-2.5h4.5"/><path d="M6 4.5h12l2.5 9v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5z"/>',
+ globe:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/>',
+ table:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/>',
+ flag:'<path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2 4 2 4h-11"/>',
+ pulse:'<path d="M3 12h3.5l2.5-6 4.5 12 2.5-6H21"/>',
+ user:'<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+ sidebar:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/>',
+ refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/>',
+ external:'<path d="M14 4.5h5.5V10"/><path d="M19.5 4.5 11 13"/><path d="M18.5 14v4.5a1 1 0 0 1-1 1h-12a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1H10"/>',
+ x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+ calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',
+ radar:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/>',
+ box:'<path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/>',
+ send:'<path d="M20.5 3.5 10 14"/><path d="M20.5 3.5 14 20.5l-4-6.5-6.5-4z"/>',
+ link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>',
+ copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/>',
+    db:'<ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',
+    lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'
+  };
+  document.querySelectorAll('[data-icon]').forEach(el => {
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[el.dataset.icon] || '') + '</svg>';
+  });
+
+  // sticky bar: show its rule once the page scrolls
+  const top = document.getElementById('top');
+  const onScroll = () => top.classList.toggle('scrolled', scrollY > 8);
+  addEventListener('scroll', onScroll, {passive: true}); onScroll();
+
+  // ── the tour: clicking the rail switches panes, like HQ itself ──
+  const PANES = {
+    home: ['Home', "today's moves, then everything else"],
+    work: ['Work', 'timeline, runbook, focus timer'],
+    live: ['Live Products', 'every live site, measured and ranked'],
+    dist: ['Distribution', "every product on every channel, today's queue"],
+    aios: ['AI OS', 'agents, routines, health']
+  };
+  const tabs = [...document.querySelectorAll('[role="tab"][data-pane]')];
+  const panels = [...document.querySelectorAll('[data-panel]')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function show(id, focus) {
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.pane === id)));
+    panels.forEach(p => {
+      const on = p.dataset.panel === id;
+      p.hidden = !on;
+      if (on && !reduce) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); }
+    });
+    document.getElementById('ptitle').textContent = PANES[id][0];
+    document.getElementById('pcrumb').textContent = PANES[id][1];
+    if (focus) document.querySelector(`[role="tab"][data-pane="${id}"]:not([hidden])`)?.focus();
+  }
+  tabs.forEach(t => {
+    t.addEventListener('click', () => show(t.dataset.pane));
+    t.addEventListener('keydown', e => {
+      const list = [...t.closest('[role="tablist"]').querySelectorAll('[role="tab"]')];
+      const i = list.indexOf(t);
+      const next = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[e.key];
+      if (next) { e.preventDefault(); const n = list[(i + next + list.length) % list.length]; show(n.dataset.pane); n.focus(); }
+    });
+  });
+  document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => show(b.dataset.goto)));
+  document.querySelectorAll('[data-start-tour]').forEach(a => a.addEventListener('click', () => {
+    show('home');
+    setTimeout(() => document.querySelector('.t-move .do')?.focus({preventScroll: true}), reduce ? 0 : 450);
+  }));
+
+  // one gentle nudge on the first move's button, so the demo reads as clickable
+  if (!reduce) document.querySelector('.t-move .do')?.classList.add('nudge');
+
+  // ── Today: same behaviour as HQ's Home, without writing anything ──
+  const moves = [...document.querySelectorAll('.t-move')];
+  const count = document.getElementById('tcount');
+  const bar = document.getElementById('tbar');
+  const foot = document.getElementById('tfoot');
+  const intro = foot.textContent;
+  const gap = document.getElementById('gap'), streak = document.getElementById('streak');
+  const effects = {
+    ship: on => { gap.textContent = on ? '0d' : '38d'; gap.parentElement.className = 'stat ' + (on ? 'good' : 'bad');
+                  streak.textContent = on ? '5' : '4'; },
+    trust: on => { document.getElementById('trustpill').textContent = on ? 'Maintain' : 'Fix trust';
+                   document.getElementById('trustpill').className = 'pill ' + (on ? 'keep' : 'fix');
+                   document.getElementById('trustnote').textContent = on ? 'Claims removed; re-checked clean' : 'Next: remove ratings and logos nobody can verify'; },
+    post: on => markDist(on ? 1 : 0)
+  };
+  function render(msg) {
+    const n = moves.filter(m => m.classList.contains('done')).length;
+    count.textContent = n + ' of 3 done';
+    bar.style.width = (n / 3 * 100) + '%';
+    if (n === 3) {
+      foot.className = 't-foot win';
+      foot.innerHTML = 'That’s the day. Everything else can wait. <button type="button">Start over</button>';
+      foot.querySelector('button').onclick = reset;
+    } else {
+      foot.className = 't-foot';
+      foot.textContent = msg || intro;
+    }
+  }
+  function reset() {
+    moves.forEach(m => {
+      m.classList.remove('done');
+      const b = m.querySelector('.do');
+      b.textContent = b.dataset.label; b.disabled = false;
+      effects[b.dataset.effect](false);
+    });
+    resetDist();
+    render();
+    moves[0].querySelector('.do').focus();
+  }
+  moves.forEach(m => {
+    const b = m.querySelector('.do');
+    b.dataset.label = b.textContent;
+    b.addEventListener('click', () => {
+      if (m.classList.contains('done')) return;
+      m.classList.add('done');
+      b.textContent = b.dataset.done; b.disabled = true;
+      effects[b.dataset.effect](true);
+      render(b.dataset.msg);
+    });
+  });
+
+  // ── Distribution queue ──
+  const dq = [...document.querySelectorAll('.dq')];
+  dq.forEach(b => { b.dataset.label = b.textContent; b.addEventListener('click', () => doneDist(b)); });
+  function doneDist(b) {
+    if (b.disabled) return;
+    b.textContent = 'Done'; b.disabled = true;
+    b.classList.remove('pri');
+    b.closest('.row').style.opacity = '.6';
+    document.getElementById('distcnt').textContent = dq.filter(x => !x.disabled).length;
+  }
+  function markDist(k) { dq.slice(0, k).forEach(doneDist); }
+  function resetDist() {
+    dq.forEach(b => { b.textContent = b.dataset.label; b.disabled = false; b.classList.add('pri'); b.closest('.row').style.opacity = ''; });
+    document.getElementById('distcnt').textContent = dq.length;
+  }
+})();
+</script>
+</body>
+</html>
